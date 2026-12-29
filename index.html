@@ -37,6 +37,64 @@
     <div id="settings"></div>                                <!-- js/ui/settings/ -->
     <div id="result"></div>                                  <!-- js/ui/result.js -->
   </div>
-  <script type="module" src="./js/main.js"></script>
+  <script>
+(()=>{
+ const test=document.createElement('canvas');
+ let ok=false;try{ok=!!test.getContext('webgl2')}catch{}
+ const lite=new URLSearchParams(location.search).get('mode')==='2d';
+ const btn=document.createElement('button');
+ btn.style.cssText='position:fixed;bottom:12px;right:16px;z-index:1200;background:#123e39;color:white;border-radius:20px;padding:10px 16px;border:1px solid white;font:bold 14px sans-serif';
+ btn.textContent='가벼운 2D 경주';
+ function start2d(){
+  if(document.getElementById('flatRace'))return;
+  const panel=document.createElement('section');panel.id='flatRace';
+  panel.style.cssText='position:fixed;inset:0;overflow:auto;background:#eff8f4;color:#163e38;z-index:2147483646;font:16px/1.55 system-ui;padding:clamp(12px,4vw,48px);text-align:left';
+  panel.innerHTML=`<style>#flatRace *{box-sizing:border-box}#flatRace button,#flatRace select,#flatRace textarea{font:inherit;background:white;color:#153d32;border:1px solid #8caea4;border-radius:12px;padding:10px}#flatRace button{background:#105a49;color:white;cursor:pointer}#flatRace button:disabled{opacity:.5}#flatRace .lane{display:grid;grid-template-columns:minmax(60px,15%) 1fr 3em;gap:10px;align-items:center;padding:6px 0}#flatRace .lane span{overflow-wrap:anywhere}#flatRace i{background:#cfe6da;height:15px;border-radius:10px}#flatRace b{background:#119876;display:block;height:100%;border-radius:10px}#flatRace h1{font-size:clamp(23px,4vw,38px);color:#163e38}</style>
+  <main style="max-width:960px;margin:auto"><h1>우리 반 콩콩 달리기 · 2D</h1>
+  <p>${ok?'가벼운 화면으로 경주해요.':'3D 화면을 지원하지 않아 2D로 열었어요.'} 순위는 출발 전에 무작위로 정해져요.</p>
+  <label>참가 번호 또는 별명 · 한 줄에 한 명, 2~60명<textarea rows="4" style="width:100%;resize:vertical"></textarea></label>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0">
+  <select aria-label="경주 속도"><option value="60">1배 · 60초</option><option value="40">1.5배 · 40초</option><option value="30">2배 · 30초</option><option value="5">연습 · 5초</option></select>
+  <button id="go2">경주 시작</button><button id="stop2" disabled>일시 정지</button><button id="exit2">3D 다시 열기</button><output></output></div><div id="lanes"></div></main>`;
+  document.body.append(panel);
+  const find=s=>panel.querySelector(s),area=find('textarea'),go=find('#go2'),pause=find('#stop2'),out=find('output'),lanes=find('#lanes');
+  let saved={};try{saved=JSON.parse(localStorage.getItem('classroom-race-v1'))||{}}catch{}
+  area.value=(saved.names?.length?saved.names:Array.from({length:Math.min(60,Number(saved.numberCount)||26)},(_,i)=>(i+1)+'번')).join('\n');
+  find('#exit2').onclick=()=>{const u=new URL(location.href);u.searchParams.set('mode','3d');location.href=u.href};
+  go.onclick=()=>{
+    const names=area.value.split(/[\n,]/).map(x=>x.trim()).filter(Boolean);
+    if(names.length<2||names.length>60){out.textContent='2~60명을 입력하세요.';return}
+    const order=names.map((_,i)=>i);
+    for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+    lanes.replaceChildren();
+    const list=names.map((n,i)=>{const row=document.createElement('div');row.className='lane';row.innerHTML='<span></span><i><b></b></i><strong></strong>';row.firstChild.textContent=names.indexOf(n)!==names.lastIndexOf(n)?n+' ('+(i+1)+')':n;lanes.append(row);return row});
+    let elapsed=0,last=performance.now(),paused=false;
+    const duration=Number(find('select').value)*1000;
+    go.disabled=area.disabled=find('select').disabled=true;pause.disabled=false;
+    pause.onclick=()=>{paused=!paused;last=performance.now();pause.textContent=paused?'계속 달리기':'일시 정지'};
+    const timer=setInterval(()=>{
+      const now=performance.now();if(!paused)elapsed+=now-last;last=now;
+      const t=Math.min(1,elapsed/duration);
+      out.textContent=paused?'잠시 멈춤':Math.ceil((1-t)*duration/1000)+'초 남음';
+      order.forEach((id,rank)=>{
+        const x=Math.min(1,t/(.88+.12*rank/(names.length-1)));
+        list[id].querySelector('b').style.width=100*(x+.18*x*(1-x)*Math.sin(11*x+id))+'%';
+        if(x>=1)list[id].lastChild.textContent=(rank+1)+'위'
+      });
+      if(t===1){clearInterval(timer);order.forEach(i=>lanes.append(list[i]));pause.disabled=true;go.disabled=area.disabled=find('select').disabled=false;go.textContent='다시 경주';out.textContent='최종 순위 · '+names.length+'명';lanes.scrollIntoView({block:'nearest'})}
+    },45)
+  };
+ }
+ btn.onclick=()=>{const u=new URL(location.href);u.searchParams.set('mode','2d');location.href=u.href};
+ if(lite||(!ok&&new URLSearchParams(location.search).get('mode')!=='3d'))start2d();
+ else{
+  document.body.append(btn);
+  const banner=document.getElementById('threeError');
+  new MutationObserver(()=>{if(!banner.hidden)btn.textContent='3D 오류 · 2D로 시작'}).observe(banner,{attributes:true,childList:true});
+  const script=document.createElement('script');script.type='module';script.src='./js/main.js';script.onerror=start2d;document.body.append(script)
+ }
+})();
+</script>
+
 </body>
 </html>
