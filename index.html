@@ -43,7 +43,7 @@
  let ok=false;try{ok=!!test.getContext('webgl2')}catch{}
  const lite=new URLSearchParams(location.search).get('mode')==='2d';
  const btn=document.createElement('button');
- btn.style.cssText='position:fixed;bottom:12px;right:16px;z-index:1200;background:#123e39;color:white;border-radius:20px;padding:10px 16px;border:1px solid white;font:bold 14px sans-serif';
+ btn.style.cssText='position:fixed;bottom:12px;right:16px;z-index:9;background:#123e39;color:white;border-radius:20px;padding:10px 16px;border:1px solid white;font:bold 14px sans-serif';
  btn.textContent='가벼운 2D 경주';
  function start2d(){
   if(document.getElementById('flatRace'))return;
